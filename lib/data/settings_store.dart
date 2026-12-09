@@ -22,22 +22,22 @@ class HistoryEntry {
   final DateTime at;
 
   Map<String, Object> toJson() => {
-        'from': from,
-        'to': to,
-        'amount': amount,
-        'result': result,
-        'rateDate': rateDate.toIso8601String(),
-        'at': at.toIso8601String(),
-      };
+    'from': from,
+    'to': to,
+    'amount': amount,
+    'result': result,
+    'rateDate': rateDate.toIso8601String(),
+    'at': at.toIso8601String(),
+  };
 
   factory HistoryEntry.fromJson(Map<String, dynamic> json) => HistoryEntry(
-        from: json['from'] as String,
-        to: json['to'] as String,
-        amount: (json['amount'] as num).toDouble(),
-        result: (json['result'] as num).toDouble(),
-        rateDate: DateTime.parse(json['rateDate'] as String),
-        at: DateTime.parse(json['at'] as String),
-      );
+    from: json['from'] as String,
+    to: json['to'] as String,
+    amount: (json['amount'] as num).toDouble(),
+    result: (json['result'] as num).toDouble(),
+    rateDate: DateTime.parse(json['rateDate'] as String),
+    at: DateTime.parse(json['at'] as String),
+  );
 }
 
 /// Small user preferences: theme, chosen pair, favourite currencies, conversion history.
@@ -49,9 +49,9 @@ class SettingsStore {
   static const historyLimit = 20;
 
   ThemeMode get themeMode => ThemeMode.values.firstWhere(
-        (m) => m.name == _prefs.getString('themeMode'),
-        orElse: () => ThemeMode.system,
-      );
+    (m) => m.name == _prefs.getString('themeMode'),
+    orElse: () => ThemeMode.system,
+  );
   Future<void> setThemeMode(ThemeMode mode) => _prefs.setString('themeMode', mode.name);
 
   String get fromCode => _prefs.getString('from') ?? 'USD';
@@ -63,8 +63,7 @@ class SettingsStore {
 
   Set<String> get favorites =>
       (_prefs.getStringList('favorites') ?? const ['EUR', 'USD', 'RON', 'UAH']).toSet();
-  Future<void> setFavorites(Set<String> codes) =>
-      _prefs.setStringList('favorites', codes.toList()..sort());
+  Future<void> setFavorites(Set<String> codes) => _prefs.setStringList('favorites', codes.toList()..sort());
 
   List<HistoryEntry> get history {
     final raw = _prefs.getStringList('history') ?? const [];
@@ -79,6 +78,6 @@ class SettingsStore {
     return entries;
   }
 
-  Future<void> setHistory(List<HistoryEntry> entries) => _prefs.setStringList(
-      'history', entries.take(historyLimit).map((e) => jsonEncode(e.toJson())).toList());
+  Future<void> setHistory(List<HistoryEntry> entries) =>
+      _prefs.setStringList('history', entries.take(historyLimit).map((e) => jsonEncode(e.toJson())).toList());
 }

@@ -59,8 +59,7 @@ class PeriodStats {
     final change = last.value - first.value;
     final changePercent = first.value == 0 ? 0.0 : change / first.value * 100;
 
-    final variance =
-        points.fold<double>(0, (acc, p) => acc + math.pow(p.value - average, 2)) / points.length;
+    final variance = points.fold<double>(0, (acc, p) => acc + math.pow(p.value - average, 2)) / points.length;
     final volatility = average == 0 ? 0.0 : math.sqrt(variance) / average * 100;
 
     final Trend trend;

@@ -21,9 +21,8 @@ class RatesStore {
 
   int get dayCount => _days.length;
 
-  DateTime? get lastUpdated => _days.values.isEmpty
-      ? null
-      : _days.values.map((e) => e.savedAt).reduce((a, b) => a.isAfter(b) ? a : b);
+  DateTime? get lastUpdated =>
+      _days.values.isEmpty ? null : _days.values.map((e) => e.savedAt).reduce((a, b) => a.isAfter(b) ? a : b);
 
   /// The newest stored day not later than [date].
   RatesDay? latestOnOrBefore(DateTime date) {
@@ -59,16 +58,16 @@ class RatesStore {
   Future<void> persist() async {}
 
   Map<String, Object> toJson() => {
-        'schema': 1,
-        'days': {
-          for (final entry in _days.entries)
-            entry.key: {
-              'savedAt': entry.value.savedAt.toIso8601String(),
-              'rates': entry.value.day.toJson()['rates']!,
-            },
+    'schema': 1,
+    'days': {
+      for (final entry in _days.entries)
+        entry.key: {
+          'savedAt': entry.value.savedAt.toIso8601String(),
+          'rates': entry.value.day.toJson()['rates']!,
         },
-        'empty': _empty.toList()..sort(),
-      };
+    },
+    'empty': _empty.toList()..sort(),
+  };
 
   void restoreFromJson(Map<String, dynamic> json) {
     _days.clear();

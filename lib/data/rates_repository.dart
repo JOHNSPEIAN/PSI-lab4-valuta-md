@@ -150,18 +150,20 @@ class RatesRepository {
         unavailable += chunk.length; // do not keep hammering an unreachable source
         continue;
       }
-      final results = await Future.wait(chunk.map((day) async {
-        try {
-          return await source.fetchDay(day);
-        } on NotPublished {
-          if (day.isBefore(today)) noRates.add(day);
-          return null;
-        } on RatesException {
-          offline = true;
-          unavailable++;
-          return null;
-        }
-      }));
+      final results = await Future.wait(
+        chunk.map((day) async {
+          try {
+            return await source.fetchDay(day);
+          } on NotPublished {
+            if (day.isBefore(today)) noRates.add(day);
+            return null;
+          } on RatesException {
+            offline = true;
+            unavailable++;
+            return null;
+          }
+        }),
+      );
       downloaded.addAll(results.whereType<RatesDay>());
     }
     if (downloaded.isNotEmpty) await store.putAll(downloaded, _clock());
@@ -204,8 +206,7 @@ class RatesRepository {
     return null;
   }
 
-  RatesSnapshot _snapshot(RatesDay day, DataOrigin origin, DateTime requested,
-      {RatesException? failure}) {
+  RatesSnapshot _snapshot(RatesDay day, DataOrigin origin, DateTime requested, {RatesException? failure}) {
     RateNotice? notice;
     if (isWeekend(requested) && day.date != requested) {
       notice = RateNotice(RateNoticeKind.weekend, requested, day.date);
