@@ -8,6 +8,7 @@ import '../../state/analytics_controller.dart';
 import '../../state/converter_controller.dart';
 import '../analytics/analytics_screen.dart';
 import '../home_shell.dart';
+import '../settings/settings_screen.dart';
 import '../format.dart';
 import '../messages.dart';
 import '../theme.dart';
@@ -15,6 +16,7 @@ import '../widgets/aurora.dart';
 import '../widgets/common.dart';
 import '../widgets/rate_chart.dart';
 import 'currency_sheet.dart';
+import 'history_sheet.dart';
 import 'keypad.dart';
 
 class ConverterScreen extends StatelessWidget {
@@ -51,17 +53,17 @@ class ConverterScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     if (snapshot.origin == DataOrigin.offline)
-                      StatusBanner(
-                        tone: BannerTone.warning,
+                      _CompactBanner(
+                        color: Brand.warning,
                         icon: Icons.wifi_off_rounded,
-                        title: 'Офлайн-режим',
-                        text: Messages.offline(snapshot),
-                        action: 'Повторить',
-                        onAction: rates.load,
+                        text:
+                            'Нет сети · курсы НБМ на ${Fmt.date(day.date)}'
+                            '${snapshot.savedAt == null ? '' : ', сохранены ${Fmt.time(snapshot.savedAt!)}'}',
+                        onRetry: () => rates.load(refresh: true),
                       )
                     else if (snapshot.notice != null)
-                      StatusBanner(
-                        tone: BannerTone.info,
+                      _CompactBanner(
+                        color: Theme.of(context).colorScheme.primary,
                         icon: Icons.event_busy_rounded,
                         text: Messages.notice(snapshot.notice!),
                       ),
@@ -69,7 +71,8 @@ class ConverterScreen extends StatelessWidget {
                 ),
               ),
             ),
-            _WeekSparkline(controller: services.week),
+            if (snapshot.origin != DataOrigin.offline && snapshot.notice == null)
+              _WeekSparkline(controller: services.week),
             _QuickAmounts(converter: services.converter),
             Expanded(
               child: Padding(
@@ -142,6 +145,12 @@ class _Hero extends StatelessWidget {
                     onTap: () => _onDateTap(context),
                   ),
                   _SourceChip(snapshot: snapshot),
+                  if (!converter.rates.isToday)
+                    InfoChip(
+                      icon: Icons.restart_alt_rounded,
+                      label: 'Сегодня',
+                      onTap: () => converter.rates.selectDate(null),
+                    ),
                 ],
               ),
               const SizedBox(height: 14),
@@ -194,10 +203,51 @@ class _Hero extends StatelessWidget {
     );
   }
 
-  /// Overridden by later features (history, settings).
-  List<Widget> _actions(BuildContext context) => const [];
+  List<Widget> _actions(BuildContext context) => [
+    IconButton(
+      tooltip: 'История',
+      onPressed: () => showHistory(context, converter),
+      icon: const Icon(Icons.history_rounded, color: Colors.white),
+    ),
+    IconButton(
+      tooltip: 'Настройки',
+      onPressed: () => Navigator.of(context).push(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => const SettingsScreen(),
+          transitionsBuilder: (_, animation, _, child) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween(
+                begin: const Offset(0.06, 0),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+      icon: const Icon(Icons.tune_rounded, color: Colors.white),
+    ),
+  ];
 
-  void _onDateTap(BuildContext context) {}
+  /// Rates on another date: a calendar from 2000 to tomorrow.
+  Future<void> _onDateTap(BuildContext context) async {
+    final rates = converter.rates;
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: rates.selectedDate ?? now,
+      firstDate: DateTime(2000),
+      lastDate: now.add(const Duration(days: 1)),
+      helpText: 'Курс НБМ на дату',
+      confirmText: 'Показать',
+      cancelText: 'Отмена',
+    );
+    if (picked == null) return;
+    HapticFeedback.selectionClick();
+    final isToday = picked.year == now.year && picked.month == now.month && picked.day == now.day;
+    await rates.selectDate(isToday ? null : picked);
+  }
 
   Future<void> _pick(BuildContext context, {required bool from}) async {
     final code = await pickCurrency(
@@ -623,4 +673,44 @@ class _WeekSparkline extends StatelessWidget {
       },
     );
   }
+}
+
+/// One-line status strip that leaves room for the keypad.
+class _CompactBanner extends StatelessWidget {
+  const _CompactBanner({required this.color, required this.icon, required this.text, this.onRetry});
+
+  final Color color;
+  final IconData icon;
+  final String text;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(12, 6, onRetry == null ? 12 : 0, 6),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: color.withValues(alpha: 0.35)),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: color, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13),
+          ),
+        ),
+        if (onRetry != null)
+          IconButton(
+            tooltip: 'Повторить',
+            onPressed: onRetry,
+            icon: Icon(Icons.refresh_rounded, color: color),
+          ),
+      ],
+    ),
+  );
 }

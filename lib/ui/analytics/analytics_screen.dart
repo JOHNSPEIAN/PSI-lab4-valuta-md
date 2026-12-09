@@ -108,6 +108,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               ),
                               const SizedBox(height: 12),
                             ],
+                            if (controller.rates.isOffline && !(series?.offline ?? false)) ...[
+                              StatusBanner(
+                                tone: BannerTone.warning,
+                                icon: Icons.wifi_off_rounded,
+                                title: 'Офлайн-режим',
+                                text:
+                                    'Нет сети. График построен по сохранённым курсам НБМ, актуальным на ${Fmt.date(stats.last.date)}.',
+                              ),
+                              const SizedBox(height: 12),
+                            ],
                             if (controller.base == controller.quote) ...[
                               const StatusBanner(
                                 tone: BannerTone.info,
