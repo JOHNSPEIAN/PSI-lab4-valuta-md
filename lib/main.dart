@@ -15,5 +15,9 @@ Future<void> main() async {
 
   final services = await AppServices.create();
   runApp(ValutaApp(services: services));
-  services.rates.load();
+  await services.rates.load();
+  assert(() {
+    debugPrint('valuta: rates ready'); // lets scripts wait for the first real screen in debug builds
+    return true;
+  }());
 }

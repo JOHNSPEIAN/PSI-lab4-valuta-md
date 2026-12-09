@@ -4,12 +4,16 @@ import 'package:flutter/services.dart';
 import '../../app.dart';
 import '../../data/rates_repository.dart';
 import '../../domain/models.dart';
+import '../../state/analytics_controller.dart';
 import '../../state/converter_controller.dart';
+import '../analytics/analytics_screen.dart';
+import '../home_shell.dart';
 import '../format.dart';
 import '../messages.dart';
 import '../theme.dart';
 import '../widgets/aurora.dart';
 import '../widgets/common.dart';
+import '../widgets/rate_chart.dart';
 import 'currency_sheet.dart';
 import 'keypad.dart';
 
@@ -65,6 +69,7 @@ class ConverterScreen extends StatelessWidget {
                 ),
               ),
             ),
+            _WeekSparkline(controller: services.week),
             _QuickAmounts(converter: services.converter),
             Expanded(
               child: Padding(
@@ -541,6 +546,81 @@ class _LoadingHero extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 7-day mini chart of the current pair; tapping opens the "Неделя" tab.
+class _WeekSparkline extends StatelessWidget {
+  const _WeekSparkline({required this.controller});
+
+  final AnalyticsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final stats = controller.stats;
+        final color = trendColor(stats?.trend);
+        final muted = AppPalette.of(context).muted;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => HomeShell.of(context).go(1),
+              child: SizedBox(
+                height: 86,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '7 дней · ${controller.base}/${controller.quote}',
+                            style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 4),
+                          if (stats == null)
+                            Text(
+                              controller.loading ? 'Загрузка…' : 'Нет данных',
+                              style: TextStyle(color: muted),
+                            )
+                          else
+                            Row(
+                              children: [
+                                Icon(trendIcon(stats.trend), color: color, size: 20),
+                                const SizedBox(width: 4),
+                                Text(
+                                  Fmt.percent(stats.changePercent),
+                                  style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 17),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 12, 4, 12),
+                        child: stats == null
+                            ? const SizedBox.shrink()
+                            : RateChart(points: stats.points, color: color, compact: true),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: muted),
+                    const SizedBox(width: 8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
