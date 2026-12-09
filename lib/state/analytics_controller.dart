@@ -29,6 +29,7 @@ class AnalyticsController extends ChangeNotifier {
   bool loading = false;
   String? _loadedKey;
   int _generation = 0;
+  DateTime? _lastAttempt;
 
   String get base => converter.from;
   String get quote => converter.to;
@@ -39,7 +40,21 @@ class AnalyticsController extends ChangeNotifier {
   }
 
   void _maybeReload() {
-    if (_key != null && _key != _loadedKey && !loading) load();
+    if (_key == null || loading) return;
+    if (_key != _loadedKey) {
+      load();
+    } else if (rates.snapshot?.origin == DataOrigin.network) {
+      retryGaps(); // the network works again: fill days that failed earlier
+    }
+  }
+
+  /// Reloads the period if some days could not be downloaded last time (e.g. no network at
+  /// start-up). At most once every 10 seconds so an offline device is not hammered.
+  void retryGaps() {
+    final gaps = (series?.unavailableDays ?? 0) > 0;
+    final last = _lastAttempt;
+    final cooledDown = last == null || DateTime.now().difference(last) > const Duration(seconds: 10);
+    if (gaps && cooledDown && !loading) load(force: true);
   }
 
   Future<void> load({bool force = false}) async {
@@ -48,6 +63,7 @@ class AnalyticsController extends ChangeNotifier {
     if (key == null || end == null) return;
     if (!force && key == _loadedKey && series != null) return;
     final generation = ++_generation;
+    _lastAttempt = DateTime.now();
     loading = true;
     notifyListeners();
     try {

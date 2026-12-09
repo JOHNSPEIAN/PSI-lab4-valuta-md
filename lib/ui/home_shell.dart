@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app.dart';
+import 'analytics/analytics_screen.dart';
 import 'converter/converter_screen.dart';
 
 /// Bottom navigation between the app's sections.
@@ -32,7 +33,11 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// Coming back to the app (e.g. after airplane mode) re-checks the rates.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) AppScope.of(context).rates.load();
+    if (state != AppLifecycleState.resumed) return;
+    final services = AppScope.of(context);
+    services.rates.load();
+    services.week.retryGaps();
+    services.month.retryGaps();
   }
 
   void go(int tab) {
@@ -43,8 +48,34 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    const pages = [ConverterScreen()];
+    final services = AppScope.of(context);
+    final pages = [
+      const ConverterScreen(),
+      AnalyticsScreen(controller: services.week, title: 'Неделя'),
+      AnalyticsScreen(controller: services.month, title: 'Месяц'),
+    ];
     return Scaffold(
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: go,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.currency_exchange_outlined),
+            selectedIcon: Icon(Icons.currency_exchange_rounded),
+            label: 'Конвертер',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.show_chart_outlined),
+            selectedIcon: Icon(Icons.show_chart_rounded),
+            label: 'Неделя',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights_rounded),
+            label: 'Месяц',
+          ),
+        ],
+      ),
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 280),
         switchInCurve: Curves.easeOutCubic,

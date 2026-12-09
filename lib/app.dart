@@ -9,6 +9,7 @@ import 'data/bnm_api.dart';
 import 'data/rates_repository.dart';
 import 'data/rates_store.dart';
 import 'data/settings_store.dart';
+import 'state/analytics_controller.dart';
 import 'state/converter_controller.dart';
 import 'state/rates_controller.dart';
 import 'ui/home_shell.dart';
@@ -21,13 +22,20 @@ class AppServices {
     required this.repository,
     required this.rates,
     required this.converter,
-  }) : themeMode = ValueNotifier(settings.themeMode);
+  }) : themeMode = ValueNotifier(settings.themeMode),
+       week = AnalyticsController(days: 7, repository: repository, converter: converter, rates: rates),
+       month = AnalyticsController(days: 30, repository: repository, converter: converter, rates: rates);
 
   final SettingsStore settings;
   final RatesRepository repository;
   final RatesController rates;
   final ConverterController converter;
   final ValueNotifier<ThemeMode> themeMode;
+
+  /// Comparison screens; both load as soon as today's rates are known, so the month is
+  /// already saved on the device before the user goes offline.
+  final AnalyticsController week;
+  final AnalyticsController month;
 
   static Future<AppServices> create() async {
     final prefs = await SharedPreferences.getInstance();
