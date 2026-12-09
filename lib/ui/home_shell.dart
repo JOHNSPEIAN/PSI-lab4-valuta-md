@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../app.dart';
 import 'analytics/analytics_screen.dart';
 import 'converter/converter_screen.dart';
+import 'rates/rates_screen.dart';
 
 /// Bottom navigation between the app's sections.
 class HomeShell extends StatefulWidget {
@@ -35,7 +36,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     final services = AppScope.of(context);
-    services.rates.load();
+    services.rates.load(refresh: true);
     services.week.retryGaps();
     services.month.retryGaps();
   }
@@ -53,6 +54,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       const ConverterScreen(),
       AnalyticsScreen(controller: services.week, title: 'Неделя'),
       AnalyticsScreen(controller: services.month, title: 'Месяц'),
+      const RatesScreen(),
     ];
     return Scaffold(
       bottomNavigationBar: NavigationBar(
@@ -73,6 +75,11 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             icon: Icon(Icons.insights_outlined),
             selectedIcon: Icon(Icons.insights_rounded),
             label: 'Месяц',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.format_list_bulleted_rounded),
+            selectedIcon: Icon(Icons.view_list_rounded),
+            label: 'Курсы',
           ),
         ],
       ),
