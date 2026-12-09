@@ -17,8 +17,8 @@ abstract interface class RatesSource {
 /// ~13:00 Chisinau time) are answered with `404` and an empty body.
 class BnmApi implements RatesSource {
   BnmApi({http.Client? client, Uri? baseUri, this.timeout = const Duration(seconds: 8)})
-      : _client = client ?? http.Client(),
-        _base = baseUri ?? defaultBase;
+    : _client = client ?? http.Client(),
+      _base = baseUri ?? defaultBase;
 
   static final defaultBase = Uri.parse('https://www.bnm.md/ru/official_exchange_rates');
 
@@ -28,20 +28,24 @@ class BnmApi implements RatesSource {
 
   Uri uriFor(DateTime day) {
     String two(int v) => v.toString().padLeft(2, '0');
-    return _base.replace(queryParameters: {
-      'get_xml': '1',
-      'date': '${two(day.day)}.${two(day.month)}.${day.year}',
-    });
+    return _base.replace(
+      queryParameters: {'get_xml': '1', 'date': '${two(day.day)}.${two(day.month)}.${day.year}'},
+    );
   }
 
   @override
   Future<RatesDay> fetchDay(DateTime day) async {
     final http.Response response;
     try {
-      response = await _client.get(uriFor(day), headers: const {
-        'Accept': 'application/xml, text/xml;q=0.9, */*;q=0.1',
-        'User-Agent': 'ValutaMD/1.0 (Android)',
-      }).timeout(timeout);
+      response = await _client
+          .get(
+            uriFor(day),
+            headers: const {
+              'Accept': 'application/xml, text/xml;q=0.9, */*;q=0.1',
+              'User-Agent': 'ValutaMD/1.0 (Android)',
+            },
+          )
+          .timeout(timeout);
     } on TimeoutException {
       throw const NetworkFailure('timeout');
     } on SocketException catch (e) {

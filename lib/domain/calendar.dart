@@ -4,11 +4,9 @@ library;
 
 DateTime dayOf(DateTime value) => DateTime.utc(value.year, value.month, value.day);
 
-DateTime addDays(DateTime day, int days) =>
-    DateTime.utc(day.year, day.month, day.day + days);
+DateTime addDays(DateTime day, int days) => DateTime.utc(day.year, day.month, day.day + days);
 
-bool isWeekend(DateTime day) =>
-    day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
+bool isWeekend(DateTime day) => day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
 
 /// The same day if it is a business day, otherwise the preceding Friday.
 DateTime businessDayOnOrBefore(DateTime day) {

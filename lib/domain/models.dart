@@ -34,21 +34,25 @@ class ExchangeRate {
 
   double get perUnit => value / nominal;
 
-  Map<String, Object> toJson() =>
-      {'code': currency.code, 'name': currency.name, 'nominal': nominal, 'value': value};
+  Map<String, Object> toJson() => {
+    'code': currency.code,
+    'name': currency.name,
+    'nominal': nominal,
+    'value': value,
+  };
 
   factory ExchangeRate.fromJson(Map<String, dynamic> json) => ExchangeRate(
-        currency: Currency(json['code'] as String, json['name'] as String),
-        nominal: (json['nominal'] as num).toInt(),
-        value: (json['value'] as num).toDouble(),
-      );
+    currency: Currency(json['code'] as String, json['name'] as String),
+    nominal: (json['nominal'] as num).toInt(),
+    value: (json['value'] as num).toDouble(),
+  );
 }
 
 /// All official rates published for one day. MDL is the implicit base currency.
 class RatesDay {
   RatesDay(DateTime date, Iterable<ExchangeRate> rates)
-      : date = dayOf(date),
-        rates = List.unmodifiable(rates) {
+    : date = dayOf(date),
+      rates = List.unmodifiable(rates) {
     if (this.rates.isEmpty) throw ArgumentError('a rates day needs at least one rate');
     for (final rate in this.rates) {
       final code = rate.currency.code;
@@ -63,8 +67,10 @@ class RatesDay {
   final Map<String, ExchangeRate> _index = {};
 
   /// MDL first, then the quoted currencies by code.
-  List<Currency> get currencies =>
-      [Currency.mdl, ...(rates.map((r) => r.currency).toList()..sort((a, b) => a.code.compareTo(b.code)))];
+  List<Currency> get currencies => [
+    Currency.mdl,
+    ...(rates.map((r) => r.currency).toList()..sort((a, b) => a.code.compareTo(b.code))),
+  ];
 
   bool has(String code) => code == Currency.mdl.code || _index.containsKey(code);
 
@@ -83,13 +89,12 @@ class RatesDay {
     return b / q;
   }
 
-  Map<String, Object> toJson() =>
-      {'date': dayKey(date), 'rates': rates.map((r) => r.toJson()).toList()};
+  Map<String, Object> toJson() => {'date': dayKey(date), 'rates': rates.map((r) => r.toJson()).toList()};
 
   factory RatesDay.fromJson(Map<String, dynamic> json) => RatesDay(
-        parseDayKey(json['date'] as String),
-        (json['rates'] as List).map((e) => ExchangeRate.fromJson(e as Map<String, dynamic>)),
-      );
+    parseDayKey(json['date'] as String),
+    (json['rates'] as List).map((e) => ExchangeRate.fromJson(e as Map<String, dynamic>)),
+  );
 }
 
 /// One value of a currency pair on a day.
